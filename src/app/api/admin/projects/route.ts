@@ -1,5 +1,6 @@
 // src/app/api/admin/projects/route.ts
 import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/auth/require-admin";
@@ -65,7 +66,9 @@ export async function POST(request: Request): Promise<NextResponse> {
   };
 
   try {
-    return NextResponse.json(await addProject(project), { status: 201 });
+    const projects = await addProject(project);
+    revalidatePath("/");
+    return NextResponse.json(projects, { status: 201 });
   } catch {
     return storageUnavailable();
   }

@@ -1,6 +1,4 @@
 // src/lib/content/blob-store.ts
-import { randomUUID } from "node:crypto";
-
 import { del, list, put } from "@vercel/blob";
 
 import { defaultSettingsFromSiteContent, staticProjectsToAdmin } from "@/lib/content/defaults";
@@ -90,18 +88,6 @@ export async function ensureSettingsSeeded(): Promise<SiteSettings> {
   const seeded = defaultSettingsFromSiteContent();
   await putSettings(seeded);
   return seeded;
-}
-
-export async function uploadProjectImage(id: string, file: File): Promise<string> {
-  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-  const pathname = `projects/${id}-${randomUUID().slice(0, 8)}.${ext}`;
-  const blob = await put(pathname, file, {
-    access: "public",
-    contentType: file.type,
-    addRandomSuffix: false,
-    allowOverwrite: false,
-  });
-  return blob.url;
 }
 
 export function isVercelBlobUrl(url: string): boolean {

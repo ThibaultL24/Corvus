@@ -1,4 +1,5 @@
 // src/app/api/admin/settings/route.ts
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/auth/require-admin";
@@ -75,6 +76,7 @@ export async function PUT(request: Request): Promise<NextResponse> {
 
   try {
     await putSettings(settings);
+    revalidatePath("/");
     return NextResponse.json(settings);
   } catch {
     return storageUnavailable();

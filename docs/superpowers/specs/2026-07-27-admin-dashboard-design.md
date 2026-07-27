@@ -41,7 +41,7 @@ Admin /admin ──► Auth.js session ──► API routes ──► Blob (JSON
 | `GET/PUT /api/admin/settings` | Contact + socials |
 | `GET/POST /api/admin/projects` | List / create project |
 | `DELETE /api/admin/projects/[id]` | Delete project (+ Blob image) |
-| `POST /api/admin/upload` | Upload image → Blob, return URL |
+| `POST /api/admin/upload` | Issue a short-lived admin upload token |
 
 ### Env vars (Vercel)
 
@@ -114,7 +114,7 @@ Two tabs:
 - Grid of thumbnails + title + delete action (confirm).
 - Drop zone: drag-and-drop OR “Choisir un fichier”.
 - On file select/drop: optional title field (default = filename without extension), then upload + append to projects JSON.
-- Accept: `image/jpeg`, `image/png`, `image/webp`. Max ~5 MB.
+- Accept: `image/jpeg`, `image/png`, `image/webp`. Max 15 MB.
 
 **Contact**
 
@@ -128,8 +128,8 @@ No public registration. One admin only.
 
 - All `/api/admin/*` and `/admin` (except login) require valid session.
 - Middleware or server-side session check on admin layout.
-- Upload MIME + size validation server-side.
-- No listing of Blob credentials to the client; uploads go through API.
+- Upload MIME + size constraints are embedded in a short-lived token issued only to an authenticated admin.
+- Images upload directly from the browser to Vercel Blob; the read/write token is never exposed.
 
 ## Migration / bootstrap
 

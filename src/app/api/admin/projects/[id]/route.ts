@@ -1,4 +1,5 @@
 // src/app/api/admin/projects/[id]/route.ts
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/auth/require-admin";
@@ -21,7 +22,9 @@ export async function DELETE(
   }
 
   try {
-    return NextResponse.json(await removeProject(id));
+    const projects = await removeProject(id);
+    revalidatePath("/");
+    return NextResponse.json(projects);
   } catch {
     return NextResponse.json(
       { error: "Le stockage des projets est temporairement indisponible." },

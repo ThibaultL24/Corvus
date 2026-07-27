@@ -11,11 +11,20 @@ const blobMocks = vi.hoisted(() => ({
   ensureSettingsSeeded: vi.fn(),
   putSettings: vi.fn(),
   removeProject: vi.fn(),
-  uploadProjectImage: vi.fn(),
+}));
+
+const cacheMocks = vi.hoisted(() => ({
+  revalidatePath: vi.fn(),
+}));
+
+const clientBlobMocks = vi.hoisted(() => ({
+  handleUpload: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/require-admin", () => authMocks);
 vi.mock("@/lib/content/blob-store", () => blobMocks);
+vi.mock("next/cache", () => cacheMocks);
+vi.mock("@vercel/blob/client", () => clientBlobMocks);
 
 import { GET as getProjects, POST as postProject } from "./projects/route";
 import { DELETE as deleteProject } from "./projects/[id]/route";
@@ -25,6 +34,7 @@ import { POST as uploadImage } from "./upload/route";
 describe("admin API routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.BLOB_READ_WRITE_TOKEN = "test-token";
     authMocks.requireAdmin.mockResolvedValue({ session: { user: { id: "admin" } }, error: null });
   });
 
@@ -58,6 +68,7 @@ describe("admin API routes", () => {
       responseTime: "24 heures",
       socials: { instagram: "https://instagram.com/corvus" },
     });
+    expect(cacheMocks.revalidatePath).toHaveBeenCalledWith("/");
   });
 
   it("rejects malformed settings JSON", async () => {
@@ -88,6 +99,7 @@ describe("admin API routes", () => {
       imageUrl: "https://example.com/image.webp",
     });
     expect(body.projects[0].id).toMatch(/^ete-creatif-[a-z0-9]+$/);
+    expect(cacheMocks.revalidatePath).toHaveBeenCalledWith("/");
   });
 
   it("returns 503 when projects cannot be seeded", async () => {
@@ -110,17 +122,33 @@ describe("admin API routes", () => {
 
     expect(response.status).toBe(200);
     expect(blobMocks.removeProject).toHaveBeenCalledWith("projet-1");
+    expect(cacheMocks.revalidatePath).toHaveBeenCalledWith("/");
   });
 
-  it("rejects an invalid upload", async () => {
-    const formData = new FormData();
-    formData.set("file", new File(["not an image"], "document.pdf", { type: "application/pdf" }));
-
+  it("issues an admin client-upload token limited to project images and 15MB", async () => {
+    clientBlobMocks.handleUpload.mockImplementation(async ({ onBeforeGenerateToken }) => ({
+      type: "blob.generate-client-token",
+      clientToken: "token",
+      options: await onBeforeGenerateToken("projects/affiche.png", null, false),
+    }));
     const response = await uploadImage(
-      new Request("http://localhost/api/admin/upload", { method: "POST", body: formData }),
+      new Request("http://localhost/api/admin/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "blob.generate-client-token",
+          payload: { pathname: "projects/affiche.png", clientPayload: null, multipart: false },
+        }),
+      }),
     );
 
-    expect(response.status).toBe(400);
-    expect(blobMocks.uploadProjectImage).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      options: {
+        allowedContentTypes: ["image/jpeg", "image/png", "image/webp"],
+        maximumSizeInBytes: 15 * 1024 * 1024,
+        allowOverwrite: false,
+      },
+    });
   });
 });

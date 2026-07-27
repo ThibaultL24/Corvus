@@ -1,6 +1,7 @@
 // src/components/admin/ProjectsPanel.tsx
 "use client";
 
+import { upload } from "@vercel/blob/client";
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -20,6 +21,7 @@ export function ProjectsPanel() {
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [pendingTitle, setPendingTitle] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function loadProjects() {
@@ -55,18 +57,22 @@ export function ProjectsPanel() {
     if (!pendingFile || !pendingTitle.trim()) return;
 
     setIsSaving(true);
+    setUploadProgress(0);
     setError(null);
     try {
-      const formData = new FormData();
-      formData.append("file", pendingFile);
-      const uploadResponse = await fetch("/api/admin/upload", { method: "POST", body: formData });
-      if (!uploadResponse.ok) throw new Error();
-      const { url } = (await uploadResponse.json()) as { url: string };
+      const extension =
+        pendingFile.type === "image/png" ? "png" : pendingFile.type === "image/webp" ? "webp" : "jpg";
+      const blob = await upload(`projects/${crypto.randomUUID()}.${extension}`, pendingFile, {
+        access: "public",
+        handleUploadUrl: "/api/admin/upload",
+        multipart: true,
+        onUploadProgress: ({ percentage }) => setUploadProgress(Math.round(percentage)),
+      });
 
       const createResponse = await fetch("/api/admin/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: pendingTitle.trim(), imageUrl: url }),
+        body: JSON.stringify({ title: pendingTitle.trim(), imageUrl: blob.url }),
       });
       if (!createResponse.ok) throw new Error();
 
@@ -76,6 +82,7 @@ export function ProjectsPanel() {
       setError("L’ajout de la réalisation a échoué.");
     } finally {
       setIsSaving(false);
+      setUploadProgress(null);
     }
   }
 
@@ -116,7 +123,7 @@ export function ProjectsPanel() {
               disabled={isSaving || !pendingTitle.trim()}
               className="min-h-12 border border-cyan bg-cyan px-5 py-3 text-xs font-bold uppercase tracking-[0.22em] text-black transition hover:bg-cyan-bright disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSaving ? "Ajout…" : "Ajouter"}
+              {isSaving ? `Ajout ${uploadProgress ?? 0} %` : "Ajouter"}
             </button>
             <button
               type="button"

@@ -81,3 +81,40 @@ npm run build
 ```
 
 Si le build passe, le site peut être publié directement depuis le repository GitHub.
+
+## Administration
+
+Back-office sur `/admin/login` pour gérer les réalisations, les images et les réseaux sociaux (Vercel Blob + Auth.js).
+
+### Prérequis Vercel
+
+1. Créer un **Blob store** dans le projet Vercel (Storage → Blob).
+2. Copier le token **Read/Write** et le renseigner dans les variables d’environnement.
+
+### Variables d’environnement
+
+Voir `.env.example`. Variables requises :
+
+| Variable | Rôle |
+| --- | --- |
+| `AUTH_SECRET` | Secret session Auth.js (`openssl rand -base64 32`) |
+| `ADMIN_EMAIL` | Email de connexion admin |
+| `ADMIN_PASSWORD_HASH` | Mot de passe haché (bcrypt, cost 12) |
+| `BLOB_READ_WRITE_TOKEN` | Token Vercel Blob Read/Write |
+| `NEXTAUTH_URL` | URL publique (`http://localhost:3000` en local, URL Vercel en prod) |
+
+Générer le hash du mot de passe :
+
+```bash
+node -e "require('bcryptjs').hash('VOTRE_MOT_DE_PASSE', 12).then(console.log)"
+```
+
+Coller la sortie dans `ADMIN_PASSWORD_HASH` (local : `.env.local` ; production : Settings → Environment Variables sur Vercel).
+
+### Déploiement
+
+1. Configurer les variables ci-dessus sur Vercel.
+2. Déployer le projet (push GitHub ou `vercel deploy`).
+3. Ouvrir **`/admin/login`**, se connecter, puis gérer réalisations et réseaux sociaux.
+
+Sans `BLOB_READ_WRITE_TOKEN`, le site public affiche les données statiques (`src/data/`) ; les routes `/api/admin/*` renvoient 503.

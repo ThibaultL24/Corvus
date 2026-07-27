@@ -72,7 +72,7 @@ export function ImageDropzone({ onFile, disabled = false }: ImageDropzoneProps) 
       <p className="text-sm text-text-secondary">
         Glissez-déposez une image, ou <span className="text-cyan">cliquez pour parcourir</span>
       </p>
-      <p className="text-xs uppercase tracking-[0.16em] text-text-secondary">JPG, PNG ou WEBP — 5 Mo max</p>
+      <p className="text-xs uppercase tracking-[0.16em] text-text-secondary">JPG, PNG ou WEBP — 4 Mo max</p>
       {error ? <p className="text-sm text-gold" role="alert">{error}</p> : null}
       <input
         ref={inputRef}

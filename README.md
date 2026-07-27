@@ -117,4 +117,6 @@ Coller la sortie dans `ADMIN_PASSWORD_HASH` (local : `.env.local` ; production :
 2. Déployer le projet (push GitHub ou `vercel deploy`).
 3. Ouvrir **`/admin/login`**, se connecter, puis gérer réalisations et réseaux sociaux.
 
-Sans `BLOB_READ_WRITE_TOKEN`, le site public affiche les données statiques (`src/data/`) ; les routes `/api/admin/*` renvoient 503.
+Sans `BLOB_READ_WRITE_TOKEN`, le site public affiche les données statiques (`src/data/`).
+
+Les routes `/api/admin/*` renvoient toujours `401` (JSON `{ "error": "Non autorisé" }`) sans session valide, quel que soit l'état de Blob. Une fois authentifié, si Blob est indisponible ou mal configuré, elles renvoient `503`.

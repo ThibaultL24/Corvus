@@ -2,5 +2,5 @@
 import type { AdminProject, ProjectsFile } from "@/types/admin";
 
 export function parseProjectsResponse(data: ProjectsFile): AdminProject[] {
-  return data.projects;
+  return Array.isArray(data?.projects) ? data.projects : [];
 }

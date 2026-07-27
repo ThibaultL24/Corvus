@@ -16,4 +16,9 @@ describe("parseProjectsResponse", () => {
 
     expect(parseProjectsResponse({ projects })).toEqual(projects);
   });
+
+  it("returns an empty array when the response is malformed", () => {
+    expect(parseProjectsResponse({} as never)).toEqual([]);
+    expect(parseProjectsResponse({ projects: "not-an-array" } as never)).toEqual([]);
+  });
 });

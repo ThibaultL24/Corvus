@@ -1,6 +1,7 @@
 // src/auth.ts
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import { NextResponse } from "next/server";
 
 import { verifyPassword } from "@/lib/auth/password";
 
@@ -33,7 +34,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const path = request.nextUrl.pathname;
 
       if (path === "/admin/login" || path === "/admin/login/") return true;
-      if (path.startsWith("/admin") || path.startsWith("/api/admin")) return Boolean(session);
+      if (path.startsWith("/api/admin")) {
+        if (session) return true;
+        return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+      }
+      if (path.startsWith("/admin")) return Boolean(session);
       return true;
     },
   },

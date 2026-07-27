@@ -7,6 +7,7 @@ import type { SiteSettings, SocialNetwork } from "@/types/admin";
 
 const SOCIAL_NETWORKS: SocialNetwork[] = ["instagram", "linkedin", "facebook", "tiktok"];
 const STORAGE_ERROR = "Le stockage de configuration est temporairement indisponible.";
+const HTTP_URL_PATTERN = /^https?:\/\//i;
 
 function storageUnavailable(): NextResponse {
   return NextResponse.json({ error: STORAGE_ERROR }, { status: 503 });
@@ -28,7 +29,9 @@ function parseSettings(value: unknown): SiteSettings | null {
 
   for (const network of SOCIAL_NETWORKS) {
     const url = rawSocials[network];
-    if (typeof url === "string" && url.trim()) socials[network] = url.trim();
+    if (typeof url === "string" && url.trim() && HTTP_URL_PATTERN.test(url.trim())) {
+      socials[network] = url.trim();
+    }
   }
 
   const address = typeof input.address === "string" ? input.address.trim() : "";

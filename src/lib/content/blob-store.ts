@@ -7,20 +7,32 @@ import type { AdminProject, ProjectsFile, SiteSettings } from "@/types/admin";
 const PROJECTS_PATH = "content/projects.json";
 const SETTINGS_PATH = "content/settings.json";
 
-async function readJsonBlob<T>(pathname: string): Promise<T | null> {
-  try {
-    const { blobs } = await list({ prefix: pathname });
-    const match = blobs.find((b) => b.pathname === pathname);
-    if (!match) return null;
-    const res = await fetch(match.url, { cache: "no-store" });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
+function hasBlobToken(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+}
+
+function requireBlobToken(): void {
+  if (!hasBlobToken()) {
+    throw new Error("BLOB_READ_WRITE_TOKEN is required to seed Blob content");
   }
 }
 
+async function readJsonBlob<T>(pathname: string): Promise<T | null> {
+  const { blobs } = await list({ prefix: pathname });
+  const match = blobs.find((blob) => blob.pathname === pathname);
+  if (!match) return null;
+
+  const response = await fetch(match.url, { cache: "no-store" });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`Failed to read Blob content at ${pathname}: HTTP ${response.status}`);
+  }
+
+  return (await response.json()) as T;
+}
+
 export async function getProjectsFile(): Promise<ProjectsFile> {
+  if (!hasBlobToken()) return { projects: staticProjectsToAdmin() };
   const data = await readJsonBlob<ProjectsFile>(PROJECTS_PATH);
   if (data?.projects) return data;
   return { projects: staticProjectsToAdmin() };
@@ -36,6 +48,7 @@ export async function putProjectsFile(data: ProjectsFile): Promise<void> {
 }
 
 export async function getSettings(): Promise<SiteSettings> {
+  if (!hasBlobToken()) return defaultSettingsFromSiteContent();
   const data = await readJsonBlob<SiteSettings>(SETTINGS_PATH);
   return data ?? defaultSettingsFromSiteContent();
 }
@@ -50,6 +63,7 @@ export async function putSettings(data: SiteSettings): Promise<void> {
 }
 
 export async function ensureProjectsSeeded(): Promise<ProjectsFile> {
+  requireBlobToken();
   const existing = await readJsonBlob<ProjectsFile>(PROJECTS_PATH);
   if (existing?.projects) return existing;
   const seeded = { projects: staticProjectsToAdmin() };
@@ -58,6 +72,7 @@ export async function ensureProjectsSeeded(): Promise<ProjectsFile> {
 }
 
 export async function ensureSettingsSeeded(): Promise<SiteSettings> {
+  requireBlobToken();
   const existing = await readJsonBlob<SiteSettings>(SETTINGS_PATH);
   if (existing) return existing;
   const seeded = defaultSettingsFromSiteContent();

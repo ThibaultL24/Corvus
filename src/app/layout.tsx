@@ -3,8 +3,6 @@ import type { Metadata } from "next";
 import { Inter, Michroma, Teko } from "next/font/google";
 import type { ReactNode } from "react";
 
-import { Header } from "@/components/layout/Header";
-import { CyanStarfield } from "@/components/ui/CyanStarfield";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://corvus-studio.fr";
@@ -57,8 +55,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="fr">
       <body className={`${inter.variable} ${teko.variable} ${michroma.variable}`} suppressHydrationWarning>
-        <CyanStarfield />
-        <Header />
         {children}
       </body>
     </html>

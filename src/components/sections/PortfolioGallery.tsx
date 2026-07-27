@@ -6,11 +6,10 @@ import { useState } from "react";
 import { ProjectCard } from "@/components/ui/ProjectCard";
 import { ProjectModal } from "@/components/ui/ProjectModal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { projects } from "@/data/projects";
 import { siteContent } from "@/data/site-content";
 import type { Project } from "@/types/project";
 
-export function PortfolioGallery() {
+export function PortfolioGallery({ projects }: { projects: Project[] }) {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   function getSelectedIndex() {

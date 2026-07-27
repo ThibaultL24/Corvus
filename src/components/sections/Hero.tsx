@@ -8,8 +8,9 @@ import { ProjectMarquee } from "@/components/sections/ProjectMarquee";
 import { mainOffer } from "@/data/services";
 import { siteContent } from "@/data/site-content";
 import { cn } from "@/lib/utils";
+import type { Project } from "@/types/project";
 
-export function Hero() {
+export function Hero({ projects }: { projects: Project[] }) {
   return (
     <section id="top" className="relative flex min-h-screen overflow-hidden border-b border-border px-4 pt-28 sm:px-6 sm:pt-32 lg:px-10">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(78,234,213,0.10),transparent_22%)]" />
@@ -51,7 +52,7 @@ export function Hero() {
           </div>
 
           <div className="relative min-w-0">
-            <ProjectMarquee placement="home" />
+            <ProjectMarquee projects={projects} placement="home" />
           </div>
 
           <div id="services" className="sketch-frame-gold relative mx-auto w-full max-w-5xl bg-background/78 p-4 sm:p-7">

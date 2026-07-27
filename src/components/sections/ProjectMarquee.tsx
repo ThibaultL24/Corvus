@@ -3,14 +3,15 @@
 
 import Image from "next/image";
 
-import { projects } from "@/data/projects";
 import { cn } from "@/lib/utils";
+import type { Project } from "@/types/project";
 
 interface ProjectMarqueeProps {
+  projects: Project[];
   placement?: "home" | "section";
 }
 
-export function ProjectMarquee({ placement = "section" }: ProjectMarqueeProps) {
+export function ProjectMarquee({ projects, placement = "section" }: ProjectMarqueeProps) {
   const marqueeProjects = [...projects, ...projects];
   const isHomePlacement = placement === "home";
 

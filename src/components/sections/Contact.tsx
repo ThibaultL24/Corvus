@@ -1,9 +1,11 @@
 // src/components/sections/Contact.tsx
 import Link from "next/link";
 
+import { SocialIcons } from "@/components/ui/SocialIcons";
 import { budgetRanges, projectTypes, siteContent } from "@/data/site-content";
+import type { SiteSettings } from "@/types/admin";
 
-export function Contact() {
+export function Contact({ settings }: { settings: SiteSettings }) {
   return (
     <section id="contact" className="bg-background px-4 py-20 sm:px-6 sm:py-24 lg:px-10 lg:py-32">
       <div className="mx-auto grid max-w-[1800px] gap-12 lg:grid-cols-[0.9fr_1.1fr]">
@@ -12,10 +14,11 @@ export function Contact() {
           <h2 className="mt-5 font-display text-4xl font-black uppercase leading-[0.9] tracking-tighter text-text-primary sm:text-7xl lg:text-8xl">{siteContent.contact.title}</h2>
           <p className="mt-6 max-w-xl text-base leading-8 text-text-secondary sm:mt-8 sm:text-lg sm:leading-9">{siteContent.contact.text}</p>
           <div className="mt-8 space-y-4 wrap-break-word text-xs uppercase tracking-[0.14em] text-text-secondary sm:mt-10 sm:text-sm sm:tracking-[0.22em]">
-            <Link href={siteContent.contact.instagramUrl} className="block text-cyan transition hover:text-cyan-bright">{siteContent.contact.instagram}</Link>
-            <Link href={`mailto:${siteContent.contact.email}`} className="block transition hover:text-cyan">{siteContent.contact.email}</Link>
-            <p>{siteContent.contact.responseTime}</p>
+            <Link href={`mailto:${settings.email}`} className="block transition hover:text-cyan">{settings.email}</Link>
+            {settings.address ? <p>{settings.address}</p> : null}
+            <p>{settings.responseTime}</p>
           </div>
+          <SocialIcons settings={settings} className="mt-8 flex items-center gap-5" />
         </div>
         <form className="grid gap-5 border border-border bg-background-soft p-4 sm:p-8" action="https://formspree.io/f/placeholder" method="POST">
           <div className="grid gap-5 sm:grid-cols-2">

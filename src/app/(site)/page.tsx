@@ -7,18 +7,21 @@ import { Hero } from "@/components/sections/Hero";
 import { PortfolioGallery } from "@/components/sections/PortfolioGallery";
 import { Pricing } from "@/components/sections/Pricing";
 import { Recommendations } from "@/components/sections/Recommendations";
+import { getPublicProjects, getPublicSettings } from "@/lib/content/get-public-content";
 
-export default function Home() {
+export default async function Home() {
+  const [projects, settings] = await Promise.all([getPublicProjects(), getPublicSettings()]);
+
   return (
     <main>
-      <Hero />
+      <Hero projects={projects} />
       <Recommendations />
-      <PortfolioGallery />
+      <PortfolioGallery projects={projects} />
       <Pricing />
       <CreativeFields />
       <About />
-      <Contact />
-      <Footer />
+      <Contact settings={settings} />
+      <Footer settings={settings} />
     </main>
   );
 }

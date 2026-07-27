@@ -17,15 +17,19 @@ export function LoginForm() {
     setError(null);
     setIsSubmitting(true);
 
-    const result = await signIn("credentials", { email, password, redirect: false });
+    try {
+      const result = await signIn("credentials", { email, password, redirect: false });
+      if (result?.error) {
+        setError("Identifiants incorrects.");
+        return;
+      }
 
-    if (result?.error) {
-      setError("Identifiants incorrects.");
+      router.push("/admin");
+    } catch {
+      setError("La connexion a échoué. Veuillez réessayer.");
+    } finally {
       setIsSubmitting(false);
-      return;
     }
-
-    router.push("/admin");
   }
 
   return (

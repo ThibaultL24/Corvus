@@ -4,6 +4,7 @@
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { parseProjectsResponse } from "@/lib/admin/parse-projects-response";
 import type { AdminProject } from "@/types/admin";
 
 import { ImageDropzone } from "./ImageDropzone";
@@ -27,7 +28,7 @@ export function ProjectsPanel() {
     try {
       const response = await fetch("/api/admin/projects");
       if (!response.ok) throw new Error();
-      setProjects(await response.json());
+      setProjects(parseProjectsResponse(await response.json()));
     } catch {
       setError("Impossible de charger les réalisations.");
     } finally {

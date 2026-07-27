@@ -4,6 +4,7 @@
 import { UploadCloud } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 
+import { validateImageFile } from "@/lib/upload/validate";
 import { cn } from "@/lib/utils";
 
 interface ImageDropzoneProps {
@@ -14,6 +15,18 @@ interface ImageDropzoneProps {
 export function ImageDropzone({ onFile, disabled = false }: ImageDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function selectFile(file: File) {
+    const validation = validateImageFile(file);
+    if (!validation.ok) {
+      setError(validation.error);
+      return;
+    }
+
+    setError(null);
+    onFile(file);
+  }
 
   function openFilePicker() {
     if (!disabled) inputRef.current?.click();
@@ -34,7 +47,7 @@ export function ImageDropzone({ onFile, disabled = false }: ImageDropzoneProps) 
     if (disabled) return;
 
     const file = event.dataTransfer.files[0];
-    if (file) onFile(file);
+    if (file) selectFile(file);
   }
 
   return (
@@ -60,6 +73,7 @@ export function ImageDropzone({ onFile, disabled = false }: ImageDropzoneProps) 
         Glissez-déposez une image, ou <span className="text-cyan">cliquez pour parcourir</span>
       </p>
       <p className="text-xs uppercase tracking-[0.16em] text-text-secondary">JPG, PNG ou WEBP — 5 Mo max</p>
+      {error ? <p className="text-sm text-gold" role="alert">{error}</p> : null}
       <input
         ref={inputRef}
         type="file"
@@ -68,7 +82,7 @@ export function ImageDropzone({ onFile, disabled = false }: ImageDropzoneProps) 
         disabled={disabled}
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) onFile(file);
+          if (file) selectFile(file);
           event.target.value = "";
         }}
       />

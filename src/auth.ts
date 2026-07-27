@@ -32,7 +32,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     authorized({ auth: session, request }) {
       const path = request.nextUrl.pathname;
 
-      if (path.startsWith("/admin/login")) return true;
+      if (path === "/admin/login" || path === "/admin/login/") return true;
       if (path.startsWith("/admin") || path.startsWith("/api/admin")) return Boolean(session);
       return true;
     },

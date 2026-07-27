@@ -2,5 +2,5 @@
 export { auth as middleware } from "@/auth";
 
 export const config = {
-  matcher: ["/admin", "/admin/((?!login).*)", "/api/admin/:path*"],
+  matcher: ["/admin", "/admin/:path*", "/api/admin/:path*"],
 };

@@ -2,7 +2,7 @@
 import type { Project } from "@/types/project";
 import type { AdminProject, SiteSettings, SocialNetwork } from "@/types/admin";
 
-const SOCIAL_ORDER: SocialNetwork[] = ["instagram", "linkedin", "facebook", "tiktok"];
+const SOCIAL_ORDER: SocialNetwork[] = ["instagram", "linkedin", "facebook", "tiktok", "x"];
 
 export function adminProjectToProject(project: AdminProject): Project {
   return {

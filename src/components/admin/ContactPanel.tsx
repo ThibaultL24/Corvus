@@ -10,6 +10,7 @@ const SOCIAL_LABELS: Record<SocialNetwork, string> = {
   linkedin: "LinkedIn",
   facebook: "Facebook",
   tiktok: "TikTok",
+  x: "X",
 };
 
 const EMPTY_SETTINGS: SiteSettings = {

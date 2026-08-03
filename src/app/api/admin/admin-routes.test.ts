@@ -56,7 +56,11 @@ describe("admin API routes", () => {
       body: JSON.stringify({
         email: " admin@example.com ",
         responseTime: " 24 heures ",
-        socials: { instagram: " https://instagram.com/corvus ", linkedin: " " },
+        socials: {
+          instagram: " https://instagram.com/corvus ",
+          linkedin: " ",
+          x: " https://x.com/corvus ",
+        },
       }),
     });
 
@@ -66,7 +70,10 @@ describe("admin API routes", () => {
     expect(blobMocks.putSettings).toHaveBeenCalledWith({
       email: "admin@example.com",
       responseTime: "24 heures",
-      socials: { instagram: "https://instagram.com/corvus" },
+      socials: {
+        instagram: "https://instagram.com/corvus",
+        x: "https://x.com/corvus",
+      },
     });
     expect(cacheMocks.revalidatePath).toHaveBeenCalledWith("/");
   });

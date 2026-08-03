@@ -24,10 +24,16 @@ describe("configuredSocials", () => {
     const settings: SiteSettings = {
       email: "a@b.c",
       responseTime: "24h",
-      socials: { instagram: "https://instagram.com/x", linkedin: "", facebook: undefined },
+      socials: {
+        instagram: "https://instagram.com/corvus",
+        linkedin: "",
+        facebook: undefined,
+        x: "https://x.com/corvus",
+      },
     };
     expect(configuredSocials(settings)).toEqual([
-      { network: "instagram", url: "https://instagram.com/x" },
+      { network: "instagram", url: "https://instagram.com/corvus" },
+      { network: "x", url: "https://x.com/corvus" },
     ]);
   });
 });

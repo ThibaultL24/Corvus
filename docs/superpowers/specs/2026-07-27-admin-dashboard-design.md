@@ -9,7 +9,7 @@ Project: Corvus Studio (Next.js 15, Vercel)
 Provide a minimal admin dashboard so Dylan can:
 
 1. Add / delete portfolio images (“Mes réalisations”) via drag-and-drop or file picker
-2. Edit contact info and social links (Instagram, LinkedIn, Facebook, TikTok)
+2. Edit contact info and social links (Instagram, LinkedIn, Facebook, TikTok, X)
 3. See social icons (small app logos) on the public site when URLs are set
 
 Out of scope for MVP: editing About/Hero/Pricing copy, categories, reordering, multi-user accounts, public signup.
@@ -80,6 +80,7 @@ interface SiteSettings {
     linkedin?: string;
     facebook?: string;
     tiktok?: string;
+    x?: string;
   };
 }
 ```
@@ -94,7 +95,7 @@ If Blob JSON is missing or unreadable, the public site uses existing `src/data/p
 
 ## Public UI changes
 
-- Contact section and Footer: replace single Instagram text link with a row of social icon links (Instagram, LinkedIn, Facebook, TikTok) for each configured URL.
+- Contact section and Footer: replace single Instagram text link with a row of social icon links (Instagram, LinkedIn, Facebook, TikTok, X) for each configured URL.
 - Icons: Lucide or simple inline SVGs matching each network; cyan on hover, consistent size (~20–24px).
 - Email + optional address + responseTime remain as text.
 
@@ -119,7 +120,7 @@ Two tabs:
 **Contact**
 
 - Fields: email, address (optional), responseTime.
-- Social URL fields: Instagram, LinkedIn, Facebook, TikTok.
+- Social URL fields: Instagram, LinkedIn, Facebook, TikTok, X.
 - Save → `PUT /api/admin/settings`.
 
 No public registration. One admin only.

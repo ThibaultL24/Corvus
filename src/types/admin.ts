@@ -15,6 +15,7 @@ export interface SiteSettings {
     linkedin?: string;
     facebook?: string;
     tiktok?: string;
+    x?: string;
   };
 }
 
@@ -22,4 +23,4 @@ export interface ProjectsFile {
   projects: AdminProject[];
 }
 
-export type SocialNetwork = "instagram" | "linkedin" | "facebook" | "tiktok";
+export type SocialNetwork = "instagram" | "linkedin" | "facebook" | "tiktok" | "x";

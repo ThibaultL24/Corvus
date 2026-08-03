@@ -41,8 +41,8 @@ export function Hero({ projects }: { projects: Project[] }) {
         </div>
 
         <motion.div initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.28 }} className="grid gap-7">
-          <div className="sketch-frame-white relative mx-auto w-full max-w-5xl overflow-visible px-2 py-4 sm:px-6 lg:px-8">
-            <p className="font-display text-[clamp(0.82rem,3.4vw,2.35rem)] font-black uppercase leading-none text-cyan sm:text-[clamp(1.08rem,3.1vw,2.55rem)]">
+          <div className="sketch-frame-white relative mx-auto flex w-full max-w-5xl items-center justify-center overflow-visible px-2 py-4 sm:px-6 lg:px-8">
+            <p className="w-full text-center font-display text-lg font-black uppercase leading-none text-cyan min-[430px]:text-xl sm:text-[clamp(1.08rem,3.1vw,2.55rem)]">
               {siteContent.hero.statementLines.map((line) => (
                 <span key={line} className="block whitespace-nowrap">
                   {line}

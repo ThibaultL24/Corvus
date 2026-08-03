@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 import { ensureSettingsSeeded, putSettings } from "@/lib/content/blob-store";
 import type { SiteSettings, SocialNetwork } from "@/types/admin";
 
-const SOCIAL_NETWORKS: SocialNetwork[] = ["instagram", "linkedin", "facebook", "tiktok"];
+const SOCIAL_NETWORKS: SocialNetwork[] = ["instagram", "linkedin", "facebook", "tiktok", "x"];
 const STORAGE_ERROR = "Le stockage de configuration est temporairement indisponible.";
 const HTTP_URL_PATTERN = /^https?:\/\//i;
 

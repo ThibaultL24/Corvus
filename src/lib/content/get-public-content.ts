@@ -1,17 +1,14 @@
 // src/lib/content/get-public-content.ts
+import { unstable_cache } from "next/cache";
 import { projects as staticProjects } from "@/data/projects";
 import { adminProjectToProject } from "@/lib/content/adapters";
 import { getSettings, getStoredProjectsFile } from "@/lib/content/blob-store";
 import type { SiteSettings } from "@/types/admin";
 import type { Project } from "@/types/project";
 
-/**
- * Returns the static projects verbatim (preserving category, format, alt
- * text, etc.) when Blob is unconfigured or has never been seeded, and only
- * maps through `adminProjectToProject` for projects actually managed via
- * the admin dashboard.
- */
-export async function getPublicProjects(): Promise<Project[]> {
+// Public data only. Admin mutations call revalidatePath("/") after each write.
+// Keep the fallback inside the cache so a suspension does not cause a retry per visit.
+export const getPublicProjects = unstable_cache(async (): Promise<Project[]> => {
   try {
     const stored = await getStoredProjectsFile();
     if (!stored) return staticProjects;
@@ -22,9 +19,9 @@ export async function getPublicProjects(): Promise<Project[]> {
     console.error("Corvus: catalogue unavailable, serving original projects");
     return staticProjects;
   }
-}
+}, ["corvus-gallery-v2"], { revalidate: 3600 });
 
-export async function getPublicSettings(): Promise<SiteSettings> {
+export const getPublicSettings = unstable_cache(async (): Promise<SiteSettings> => {
   try {
     return await getSettings();
   } catch {
@@ -32,4 +29,4 @@ export async function getPublicSettings(): Promise<SiteSettings> {
     const { defaultSettingsFromSiteContent } = await import("@/lib/content/defaults");
     return defaultSettingsFromSiteContent();
   }
-}
+}, ["corvus-contact-v2"], { revalidate: 3600 });

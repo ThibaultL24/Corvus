@@ -1,4 +1,4 @@
-import { BlobPreconditionFailedError, head, list, put } from "@vercel/blob";
+import { BlobNotFoundError, BlobPreconditionFailedError, head, list, put } from "@vercel/blob";
 
 import { defaultSettingsFromSiteContent, staticProjectsToAdmin } from "@/lib/content/defaults";
 import type { AdminProject, ProjectsFile, SiteSettings } from "@/types/admin";
@@ -21,8 +21,11 @@ function normalize(tag: string) {
 // Never pair an old CDN response with a newer version from the storage API.
 async function read<T>(path: string, initial: () => T): Promise<Snapshot<T>> {
   requireToken();
-  const { blobs } = await list({ prefix: path });
-  const file = blobs.find(b => b.pathname === path);
+  // Listing is an advanced operation. Only the manual recovery view needs it.
+  const file = await head(path).catch(error => {
+    if (error instanceof BlobNotFoundError) return null;
+    throw error;
+  });
   if (!file) return { data: initial(), version: "absent" };
   if (!file.etag) throw new Error("Missing storage version");
   const url = new URL(file.url);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BlobPreconditionFailedError } from "@vercel/blob";
+import { BlobNotFoundError, BlobPreconditionFailedError } from "@vercel/blob";
 import {
   addProject, ContentConflict, ensureProjectsSeeded, getProjectsFile, putSettings,
   recoverable, removeProject, settingsSnapshot, verifyImage,
@@ -7,7 +7,7 @@ import {
 import { staticProjectsToAdmin } from "./defaults";
 
 const api = vi.hoisted(() => ({ list: vi.fn(), put: vi.fn(), head: vi.fn() }));
-vi.mock("@vercel/blob", () => ({ ...api, BlobPreconditionFailedError: class extends Error {} }));
+vi.mock("@vercel/blob", () => ({ ...api, BlobNotFoundError: class extends Error {}, BlobPreconditionFailedError: class extends Error {} }));
 
 const url = "https://demo.public.blob.vercel-storage.com/";
 const path = "content/projects.json";
@@ -20,9 +20,7 @@ beforeEach(() => {
   vi.stubEnv("BLOB_READ_WRITE_TOKEN", "test-token");
   version = "1";
   body = { projects: [picture] };
-  api.list.mockImplementation(async ({ prefix }) => ({
-    blobs: [{ pathname: prefix, url: url + prefix, etag: version }],
-  }));
+  api.head.mockImplementation(async name => ({ url: url + name, etag: version }));
   vi.stubGlobal("fetch", vi.fn(async () => Response.json(body, { headers: { etag: version } })));
   api.put.mockImplementation(async (name, value, options) => {
     if (name.startsWith("history/")) return { etag: "backup" };
@@ -45,14 +43,25 @@ describe("Corvus catalogue", () => {
     expect(api.put).not.toHaveBeenCalled();
   });
   it("never seeds on missing credentials or an absent catalogue", async () => {
-    api.list.mockResolvedValue({ blobs: [] });
+    api.head.mockRejectedValue(new BlobNotFoundError());
     expect((await ensureProjectsSeeded()).projects).toHaveLength(16);
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
     await expect(ensureProjectsSeeded()).rejects.toThrow("BLOB_READ_WRITE_TOKEN");
     expect(api.put).not.toHaveBeenCalled();
   });
+  it("does not list blobs on ordinary reads", async () => {
+    await getProjectsFile();
+    body = { email: "studio@example.org", responseTime: "24h", socials: {} };
+    await settingsSnapshot();
+    expect(api.list).not.toHaveBeenCalled();
+  });
+  it("fails closed on a suspended store", async () => {
+    api.head.mockRejectedValue(new Error("quota"));
+    await expect(addProject(picture)).rejects.toThrow("quota");
+    expect(api.put).not.toHaveBeenCalled();
+  });
   it("only creates with overwrite disabled", async () => {
-    api.list.mockResolvedValue({ blobs: [] });
+    api.head.mockRejectedValue(new BlobNotFoundError());
     api.put.mockResolvedValue({ etag: "new" });
     await addProject(picture);
     expect(api.put).toHaveBeenCalledWith(path, expect.any(String), expect.objectContaining({ allowOverwrite: false }));
@@ -89,7 +98,7 @@ describe("Corvus catalogue", () => {
   });
   it("finds unlisted uploads across pages without publishing them", async () => {
     const orphan = url + "projects/b.jpg";
-    api.list.mockResolvedValueOnce({ blobs: [{ pathname: path, url: url + path, etag: version }] })
+    api.list
       .mockResolvedValueOnce({ blobs: [{ url: picture.imageUrl }], cursor: "more" })
       .mockResolvedValueOnce({ blobs: [{ url: orphan, pathname: "projects/b.jpg", uploadedAt: new Date() }] });
     expect((await recoverable()).map(p => p.imageUrl)).toEqual([orphan]);

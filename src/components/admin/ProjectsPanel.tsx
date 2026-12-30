@@ -18,6 +18,7 @@ export function ProjectsPanel() {
   const [candidates, setCandidates] = useState<AdminProject[] | null>(null);
   const [notice, setNotice] = useState("");
   const [projects, setProjects] = useState<AdminProject[]>([]);
+  const [unavailable, setUnavailable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -34,7 +35,7 @@ export function ProjectsPanel() {
       if (!response.ok) throw new Error();
       setProjects(parseProjectsResponse(await response.json()));
     } catch {
-      setError("Impossible de charger les réalisations.");
+      setUnavailable(true);
     } finally {
       setIsLoading(false);
     }
@@ -145,6 +146,17 @@ export function ProjectsPanel() {
     }
   }
 
+  if (unavailable) {
+    return (
+      <div role="alert" className="grid gap-3 text-gold">
+        <p>Galerie inaccessible. Les envois sont suspendus pour éviter une publication incomplète.</p>
+        <p>Reconnectez-vous ou vérifiez le quota Vercel Blob avant de réessayer.</p>
+        <button type="button" className="justify-self-start underline" onClick={() => window.location.reload()}>
+          Recharger la galerie
+        </button>
+      </div>
+    );
+  }
   const busy = isSaving || isLoading || deletingId !== null;
   return (
     <div className="grid gap-6">

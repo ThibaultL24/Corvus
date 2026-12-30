@@ -15,8 +15,11 @@ export async function getPublicProjects(): Promise<Project[]> {
   try {
     const stored = await getStoredProjectsFile();
     if (!stored) return staticProjects;
-    return stored.projects.map(adminProjectToProject);
+    return stored.projects.map(project =>
+      staticProjects.find(original => original.image === project.imageUrl && original.title === project.title)
+      ?? adminProjectToProject(project));
   } catch {
+    console.error("Corvus: catalogue unavailable, serving original projects");
     return staticProjects;
   }
 }
@@ -25,6 +28,7 @@ export async function getPublicSettings(): Promise<SiteSettings> {
   try {
     return await getSettings();
   } catch {
+    console.error("Corvus: settings unavailable");
     const { defaultSettingsFromSiteContent } = await import("@/lib/content/defaults");
     return defaultSettingsFromSiteContent();
   }

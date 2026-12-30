@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/auth/require-admin";
-import { addProject, ensureProjectsSeeded } from "@/lib/content/blob-store";
+import { addProject, ensureProjectsSeeded, recoverable, verifyImage } from "@/lib/content/blob-store";
 import type { AdminProject } from "@/types/admin";
 
 const STORAGE_ERROR = "Le stockage des projets est temporairement indisponible.";
@@ -22,14 +22,18 @@ function slugify(input: string): string {
 }
 
 function storageUnavailable(): NextResponse {
+  console.error("Corvus: project storage request failed");
   return NextResponse.json({ error: STORAGE_ERROR }, { status: 503 });
 }
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
   const { error } = await requireAdmin();
   if (error) return error;
 
   try {
+    if (new URL(request.url).searchParams.has("recover")) {
+      return NextResponse.json({ projects: await recoverable() });
+    }
     return NextResponse.json(await ensureProjectsSeeded());
   } catch {
     return storageUnavailable();
@@ -66,6 +70,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   };
 
   try {
+    await verifyImage(imageUrl);
     const projects = await addProject(project);
     revalidatePath("/");
     return NextResponse.json(projects, { status: 201 });

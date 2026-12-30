@@ -9,6 +9,8 @@ import { Pricing } from "@/components/sections/Pricing";
 import { Recommendations } from "@/components/sections/Recommendations";
 import { getPublicProjects, getPublicSettings } from "@/lib/content/get-public-content";
 
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
   const [projects, settings] = await Promise.all([getPublicProjects(), getPublicSettings()]);
 

@@ -1,116 +1,169 @@
-// src/lib/content/blob-store.ts
-import { del, list, put } from "@vercel/blob";
+import { BlobPreconditionFailedError, head, list, put } from "@vercel/blob";
 
 import { defaultSettingsFromSiteContent, staticProjectsToAdmin } from "@/lib/content/defaults";
 import type { AdminProject, ProjectsFile, SiteSettings } from "@/types/admin";
 
-const PROJECTS_PATH = "content/projects.json";
-const SETTINGS_PATH = "content/settings.json";
+const PROJECTS = "content/projects.json";
+const SETTINGS = "content/settings.json";
+type Catalogue = ProjectsFile & { archived?: AdminProject[] };
+type Snapshot<T> = { data: T; version: string };
 
-function hasBlobToken(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+export class ContentConflict extends Error {}
+
+function requireToken() {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) throw new Error("BLOB_READ_WRITE_TOKEN missing");
 }
 
-function requireBlobToken(): void {
-  if (!hasBlobToken()) {
-    throw new Error("BLOB_READ_WRITE_TOKEN is required to seed Blob content");
+function normalize(tag: string) {
+  return tag.replace(/^W\//, "").replace(/^"|"$/g, "");
+}
+
+// Never pair an old CDN response with a newer version from the storage API.
+async function read<T>(path: string, initial: () => T): Promise<Snapshot<T>> {
+  requireToken();
+  const { blobs } = await list({ prefix: path });
+  const file = blobs.find(b => b.pathname === path);
+  if (!file) return { data: initial(), version: "absent" };
+  if (!file.etag) throw new Error("Missing storage version");
+  const url = new URL(file.url);
+  url.searchParams.set("v", normalize(file.etag));
+  const result = await fetch(url, { cache: "no-store" });
+  if (!result.ok) throw new Error("Blob HTTP " + result.status);
+  if (normalize(result.headers.get("etag") ?? "") !== normalize(file.etag)) {
+    throw new ContentConflict("Stale CDN response");
+  }
+  return { data: await result.json() as T, version: file.etag };
+}
+
+async function commit<T>(path: string, before: Snapshot<T>, data: T) {
+  const options = { access: "public", contentType: "application/json" } as const;
+  const existing = before.version !== "absent";
+  if (existing) {
+    // Preserve the previous public document under a unique, immutable name.
+    await put("history/" + path, JSON.stringify(before.data), {
+      ...options, addRandomSuffix: true, allowOverwrite: false,
+    });
+  }
+  try {
+    const saved = await put(path, JSON.stringify(data), {
+      ...options, addRandomSuffix: false, cacheControlMaxAge: 60,
+      ...(existing ? { allowOverwrite: true, ifMatch: before.version } : { allowOverwrite: false }),
+    });
+    if (!saved.etag) throw new Error("Missing write confirmation");
+    return saved.etag;
+  } catch (error) {
+    if (error instanceof BlobPreconditionFailedError) throw new ContentConflict();
+    throw error;
   }
 }
 
-async function readJsonBlob<T>(pathname: string): Promise<T | null> {
-  const { blobs } = await list({ prefix: pathname });
-  const match = blobs.find((blob) => blob.pathname === pathname);
-  if (!match) return null;
-
-  const response = await fetch(match.url, { cache: "no-store" });
-  if (response.status === 404) return null;
-  if (!response.ok) {
-    throw new Error(`Failed to read Blob content at ${pathname}: HTTP ${response.status}`);
-  }
-
-  return (await response.json()) as T;
+function validProject(p: AdminProject) {
+  return p && [p.id, p.title, p.imageUrl, p.createdAt].every(v => typeof v === "string" && v.length);
 }
 
-/**
- * Reads the projects file actually persisted in Blob storage, without
- * falling back to the static defaults. Returns `null` when Blob is
- * unconfigured or the file has never been seeded, so callers can tell
- * "real data" apart from "using defaults".
- */
+async function catalogue() {
+  const snapshot = await read<Catalogue>(PROJECTS, () => ({ projects: [] }));
+  const { projects, archived = [] } = snapshot.data;
+  if (!Array.isArray(projects) || !Array.isArray(archived) ||
+      !projects.every(validProject) || !archived.every(validProject)) {
+    throw new Error("Invalid catalogue");
+  }
+  const known = [...projects, ...archived];
+  const missing = staticProjectsToAdmin().filter(p =>
+    !known.some(x => x.id === p.id || x.imageUrl === p.imageUrl));
+  return { snapshot, projects: [...projects, ...missing], archived };
+}
+
 export async function getStoredProjectsFile(): Promise<ProjectsFile | null> {
-  if (!hasBlobToken()) return null;
-  const data = await readJsonBlob<ProjectsFile>(PROJECTS_PATH);
-  return data?.projects ? data : null;
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+  const { projects } = await catalogue();
+  return { projects };
 }
 
 export async function getProjectsFile(): Promise<ProjectsFile> {
-  const stored = await getStoredProjectsFile();
-  return stored ?? { projects: staticProjectsToAdmin() };
-}
-
-export async function putProjectsFile(data: ProjectsFile): Promise<void> {
-  await put(PROJECTS_PATH, JSON.stringify(data, null, 2), {
-    access: "public",
-    contentType: "application/json",
-    addRandomSuffix: false,
-    allowOverwrite: true,
-  });
-}
-
-export async function getSettings(): Promise<SiteSettings> {
-  if (!hasBlobToken()) return defaultSettingsFromSiteContent();
-  const data = await readJsonBlob<SiteSettings>(SETTINGS_PATH);
-  return data ?? defaultSettingsFromSiteContent();
-}
-
-export async function putSettings(data: SiteSettings): Promise<void> {
-  await put(SETTINGS_PATH, JSON.stringify(data, null, 2), {
-    access: "public",
-    contentType: "application/json",
-    addRandomSuffix: false,
-    allowOverwrite: true,
-  });
+  return await getStoredProjectsFile() ?? { projects: staticProjectsToAdmin() };
 }
 
 export async function ensureProjectsSeeded(): Promise<ProjectsFile> {
-  requireBlobToken();
-  const existing = await readJsonBlob<ProjectsFile>(PROJECTS_PATH);
-  if (existing?.projects) return existing;
-  const seeded = { projects: staticProjectsToAdmin() };
-  await putProjectsFile(seeded);
-  return seeded;
+  requireToken();
+  return getProjectsFile();
 }
 
-export async function ensureSettingsSeeded(): Promise<SiteSettings> {
-  requireBlobToken();
-  const existing = await readJsonBlob<SiteSettings>(SETTINGS_PATH);
-  if (existing) return existing;
-  const seeded = defaultSettingsFromSiteContent();
-  await putSettings(seeded);
-  return seeded;
+async function change(edit: (data: Required<Catalogue>) => void): Promise<ProjectsFile> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const { snapshot, projects, archived } = await catalogue();
+      const next = { projects, archived: [...archived] };
+      edit(next);
+      await commit(PROJECTS, snapshot, next);
+      return { projects: next.projects };
+    } catch (error) {
+      if (!(error instanceof ContentConflict) || attempt >= 3) throw error;
+      await new Promise(resolve => setTimeout(resolve, 100 * (attempt + 1)));
+    }
+  }
 }
 
-export function isVercelBlobUrl(url: string): boolean {
-  return url.includes(".blob.vercel-storage.com");
+export async function addProject(project: AdminProject) {
+  return change(data => {
+    if (data.projects.some(p => p.imageUrl === project.imageUrl)) return;
+    data.archived = data.archived.filter(p => p.imageUrl !== project.imageUrl);
+    data.projects.unshift(project);
+  });
 }
 
-export async function deleteBlobIfRemote(url: string): Promise<void> {
-  if (!isVercelBlobUrl(url)) return;
-  await del(url);
+export async function removeProject(id: string) {
+  return change(data => {
+    const index = data.projects.findIndex(p => p.id === id);
+    if (index >= 0) data.archived.push(...data.projects.splice(index, 1));
+  });
 }
 
-export async function addProject(project: AdminProject): Promise<ProjectsFile> {
-  const file = await ensureProjectsSeeded();
-  const next = { projects: [project, ...file.projects.filter((p) => p.id !== project.id)] };
-  await putProjectsFile(next);
-  return next;
+export async function recoverable() {
+  const { projects, archived } = await catalogue();
+  const known = new Set([...projects, ...archived].map(p => p.imageUrl));
+  const candidates = [...archived];
+  let cursor: string | undefined;
+  do {
+    const page = await list({ prefix: "projects/", cursor });
+    for (const blob of page.blobs) {
+      if (!known.has(blob.url) && /\.(png|jpe?g|webp)$/i.test(blob.pathname)) {
+        candidates.push({ id: blob.pathname, title: "", imageUrl: blob.url,
+          createdAt: blob.uploadedAt.toISOString() });
+      }
+    }
+    cursor = page.cursor;
+  } while (cursor);
+  return candidates;
 }
 
-export async function removeProject(id: string): Promise<ProjectsFile> {
-  const file = await ensureProjectsSeeded();
-  const target = file.projects.find((p) => p.id === id);
-  if (target) await deleteBlobIfRemote(target.imageUrl);
-  const next = { projects: file.projects.filter((p) => p.id !== id) };
-  await putProjectsFile(next);
-  return next;
+export async function verifyImage(url: string) {
+  if (staticProjectsToAdmin().some(p => p.imageUrl === url)) return;
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" || !/^[a-z0-9-]+\.public\.blob\.vercel-storage\.com$/i.test(parsed.hostname)
+      || !parsed.pathname.startsWith("/projects/")) throw new Error("Invalid image URL");
+  const metadata = await head(parsed.pathname.slice(1));
+  if (metadata.url !== url || !/^image\/(png|jpeg|webp)$/i.test(metadata.contentType)) {
+    throw new Error("Unverified image");
+  }
+}
+
+export async function settingsSnapshot() {
+  const snapshot = await read<SiteSettings>(SETTINGS, defaultSettingsFromSiteContent);
+  const s = snapshot.data;
+  if (!s?.email || !s.responseTime || !s.socials || typeof s.socials !== "object") {
+    throw new Error("Invalid settings");
+  }
+  return snapshot;
+}
+
+export async function getSettings() {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return defaultSettingsFromSiteContent();
+  return (await settingsSnapshot()).data;
+}
+
+export async function putSettings(data: SiteSettings, version: string | null) {
+  const before = await settingsSnapshot();
+  if (before.version !== version) throw new ContentConflict();
+  return commit(SETTINGS, before, data);
 }

@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/auth/require-admin";
-import { ensureSettingsSeeded, putSettings } from "@/lib/content/blob-store";
+import { settingsSnapshot, putSettings, ContentConflict } from "@/lib/content/blob-store";
 import type { SiteSettings, SocialNetwork } from "@/types/admin";
 
 const SOCIAL_NETWORKS: SocialNetwork[] = ["instagram", "linkedin", "facebook", "tiktok", "x"];
@@ -49,7 +49,8 @@ export async function GET(): Promise<NextResponse> {
   if (error) return error;
 
   try {
-    return NextResponse.json(await ensureSettingsSeeded());
+    const { data, version } = await settingsSnapshot();
+    return NextResponse.json(data, { headers: { "X-Version": version } });
   } catch {
     return storageUnavailable();
   }
@@ -75,10 +76,11 @@ export async function PUT(request: Request): Promise<NextResponse> {
   }
 
   try {
-    await putSettings(settings);
+    const version = await putSettings(settings, request.headers.get("X-Version"));
     revalidatePath("/");
-    return NextResponse.json(settings);
-  } catch {
+    return NextResponse.json(settings, { headers: { "X-Version": version } });
+  } catch (error) {
+    if (error instanceof ContentConflict) return NextResponse.json({ error: "Version obsolète" }, { status: 409 });
     return storageUnavailable();
   }
 }

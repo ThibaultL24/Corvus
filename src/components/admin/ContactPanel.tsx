@@ -25,6 +25,7 @@ export function ContactPanel() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -34,6 +35,7 @@ export function ContactPanel() {
       try {
         const response = await fetch("/api/admin/settings");
         if (!response.ok) throw new Error();
+        setVersion(response.headers.get("X-Version"));
         setSettings(await response.json());
       } catch {
         setError("Impossible de charger les coordonnées.");
@@ -56,16 +58,22 @@ export function ContactPanel() {
   }
 
   async function handleSave() {
+    if (!version) return;
     setIsSaving(true);
     setError(null);
     setSaved(false);
     try {
       const response = await fetch("/api/admin/settings", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Version": version },
         body: JSON.stringify(settings),
       });
+      if (response.status === 409) {
+        setError("Coordonnées modifiées ailleurs. Copiez vos changements et rechargez la page.");
+        return;
+      }
       if (!response.ok) throw new Error();
+      setVersion(response.headers.get("X-Version"));
       setSettings(await response.json());
       setSaved(true);
     } catch {
@@ -127,7 +135,7 @@ export function ContactPanel() {
       <button
         type="button"
         onClick={handleSave}
-        disabled={isSaving}
+        disabled={isSaving || !version}
         className="min-h-12 border border-cyan bg-cyan px-5 py-3 text-xs font-bold uppercase tracking-[0.22em] text-black transition hover:bg-cyan-bright disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSaving ? "Enregistrement…" : "Enregistrer"}

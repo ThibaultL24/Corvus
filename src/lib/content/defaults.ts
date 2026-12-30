@@ -8,7 +8,7 @@ export function defaultSettingsFromSiteContent(): SiteSettings {
     email: siteContent.contact.email,
     responseTime: siteContent.contact.responseTime,
     socials: {
-      instagram: siteContent.contact.instagramUrl || undefined,
+      linkedin: "https://fr.linkedin.com/in/dylan-lacas-42a782426",
     },
   };
 }

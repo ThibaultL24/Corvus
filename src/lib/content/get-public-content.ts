@@ -29,4 +29,4 @@ export const getPublicSettings = unstable_cache(async (): Promise<SiteSettings> 
     const { defaultSettingsFromSiteContent } = await import("@/lib/content/defaults");
     return defaultSettingsFromSiteContent();
   }
-}, ["corvus-contact-v2"], { revalidate: 3600 });
+}, ["corvus-contact-v3"], { revalidate: 3600 });

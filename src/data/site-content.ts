@@ -46,7 +46,7 @@ export const siteContent = {
     instagram: "@corvus.studio",
     email: "corvusstudio.pro@gmail.com",
     responseTime: "Réponse indicative sous 24 à 48 h",
-    instagramUrl: "https://www.instagram.com/",
+    instagramUrl: "https://www.instagram.com/corvus.studio/",
   },
   footer: {
     phrase: "Des visuels taillés dans la nuit pour illuminer votre univers.",

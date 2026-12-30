@@ -39,12 +39,12 @@ afterEach(() => {
 describe("Corvus catalogue", () => {
   it("keeps all originals alongside uploads without writing on read", async () => {
     expect((await getProjectsFile()).projects).toEqual([picture, ...staticProjectsToAdmin()]);
-    expect(staticProjectsToAdmin()).toHaveLength(16);
+    expect(staticProjectsToAdmin()).toHaveLength(31);
     expect(api.put).not.toHaveBeenCalled();
   });
   it("never seeds on missing credentials or an absent catalogue", async () => {
     api.head.mockRejectedValue(new BlobNotFoundError());
-    expect((await ensureProjectsSeeded()).projects).toHaveLength(16);
+    expect((await ensureProjectsSeeded()).projects).toHaveLength(31);
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
     await expect(ensureProjectsSeeded()).rejects.toThrow("BLOB_READ_WRITE_TOKEN");
     expect(api.put).not.toHaveBeenCalled();
@@ -85,7 +85,7 @@ describe("Corvus catalogue", () => {
     await Promise.all(["b","c"].map(id => addProject({ ...picture, id, imageUrl: url + id })));
     const ids = (await getProjectsFile()).projects.map(p => p.id);
     expect(ids).toEqual(expect.arrayContaining(["a","b","c"]));
-    expect(ids).toHaveLength(19);
+    expect(ids).toHaveLength(staticProjectsToAdmin().length + 3);
     expect(api.put.mock.calls[0][0]).toBe("history/" + path);
   });
   it("archives originals, restores them once, and never deletes the file", async () => {
@@ -94,7 +94,7 @@ describe("Corvus catalogue", () => {
     expect((await getProjectsFile()).projects).not.toContainEqual(first);
     await addProject(first);
     await addProject(first);
-    expect((await getProjectsFile()).projects).toHaveLength(17);
+    expect((await getProjectsFile()).projects).toHaveLength(staticProjectsToAdmin().length + 1);
   });
   it("finds unlisted uploads across pages without publishing them", async () => {
     const orphan = url + "projects/b.jpg";

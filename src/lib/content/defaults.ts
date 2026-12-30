@@ -9,6 +9,7 @@ export function defaultSettingsFromSiteContent(): SiteSettings {
     responseTime: siteContent.contact.responseTime,
     socials: {
       instagram: siteContent.contact.instagramUrl || undefined,
+      tiktok: "https://www.tiktok.com/@corvusstudio.fr",
       linkedin: "https://fr.linkedin.com/in/dylan-lacas-42a782426",
     },
   };

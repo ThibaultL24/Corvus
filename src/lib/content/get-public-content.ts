@@ -19,7 +19,7 @@ export const getPublicProjects = unstable_cache(async (): Promise<Project[]> => 
     console.error("Corvus: catalogue unavailable, serving original projects");
     return staticProjects;
   }
-}, ["corvus-gallery-v2"], { revalidate: 3600 });
+}, ["corvus-gallery-v3"], { revalidate: 3600 });
 
 export const getPublicSettings = unstable_cache(async (): Promise<SiteSettings> => {
   try {
@@ -29,4 +29,4 @@ export const getPublicSettings = unstable_cache(async (): Promise<SiteSettings> 
     const { defaultSettingsFromSiteContent } = await import("@/lib/content/defaults");
     return defaultSettingsFromSiteContent();
   }
-}, ["corvus-contact-v4"], { revalidate: 3600 });
+}, ["corvus-contact-v5"], { revalidate: 3600 });

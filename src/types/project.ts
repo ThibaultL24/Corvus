@@ -12,6 +12,8 @@ export interface Project {
 }
 
 export type ProjectCategory =
+  | "Livres"
+  | "Publicité"
   | "Cinéma"
   | "Jeux vidéo"
   | "MMA & sport"
